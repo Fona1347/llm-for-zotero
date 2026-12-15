@@ -12,11 +12,12 @@ This is [@Fona1347](https://github.com/Fona1347)’s development fork. For insta
 
 Each change lives on its own branch. Follow the pull request for the code, discussion and current status.
 
-| 改进 / Change | Issue | Pull request |
+| 改进 / Change | 相关讨论 / Context | Pull request |
 | --- | --- | --- |
 | 复制选段为 Markdown，保留行内和独立公式 · Copy selected text with math as Markdown | [#624](https://github.com/yilewang/llm-for-zotero/issues/624) | [#625](https://github.com/yilewang/llm-for-zotero/pull/625) |
 | 标记回答中的重点，重开对话后仍可查看 · Keep highlights in assistant replies across sessions | [#422](https://github.com/yilewang/llm-for-zotero/issues/422) | [#626](https://github.com/yilewang/llm-for-zotero/pull/626) |
 | 独立聊天窗口可选全宽显示 · Use the full width of a standalone chat window | [#618](https://github.com/yilewang/llm-for-zotero/issues/618) | [#627](https://github.com/yilewang/llm-for-zotero/pull/627) |
+| 在 Codex 刚开始生成时停止当前轮次 · Stop the correct Codex turn during startup | [PR #597](https://github.com/yilewang/llm-for-zotero/pull/597) | [#628](https://github.com/yilewang/llm-for-zotero/pull/628) |
 
 插件通用问题请先查阅 [上游 Issues](https://github.com/yilewang/llm-for-zotero/issues)。针对某项改动的反馈，欢迎直接留在对应 PR。
 

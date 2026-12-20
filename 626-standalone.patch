@@ -1,0 +1,99 @@
+diff --git a/test-isolated/perf/standaloneSwitch/standaloneSwitchTiming.workflow.test.ts b/test-isolated/perf/standaloneSwitch/standaloneSwitchTiming.workflow.test.ts
+index 94a04b23..17d015bd 100644
+--- a/test-isolated/perf/standaloneSwitch/standaloneSwitchTiming.workflow.test.ts
++++ b/test-isolated/perf/standaloneSwitch/standaloneSwitchTiming.workflow.test.ts
+@@ -22,7 +22,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+ 
+   before(async function () {
+     if (!enabled) this.skip();
+-    assert.include(Zotero.DataDirectory.dir, ".scaffold/test/data");
++    assert.include(Zotero.DataDirectory.dir.replaceAll("\\","/"), ".scaffold/test/data");
+     api = (Zotero as any).LLMForZotero.api.workflowTest;
+     await api.reset();
+   });
+@@ -33,7 +33,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+     await api.reset();
+     for (const fixture of fixtures) await api.cleanupFixture(fixture);
+     await Zotero.File.putContentsAsync(
+-      `${Zotero.DataDirectory.dir}/standalone-switch-timing.json`,
++      PathUtils.join(Zotero.DataDirectory.dir, "standalone-switch-timing.json"),
+       JSON.stringify(results, null, 2),
+     );
+   });
+@@ -88,10 +88,20 @@ describe("workflow: pop-out window chat switch timing", function () {
+         }
+         assert.fail(`Timed out waiting for ${label}`);
+       };
++      const withMarks = Services.env.get("BENCHMARK_626_MARKS") === "1";
++      const mark = { id: "benchmark", rev: 1, color: "blue" as const, root: 0, start: 0, words: "themodelis" };
++      const seedMarks = async (key: number, tab: string) => {
++        if (!withMarks) return;
++        const chatTable = "llm_for_zotero_chat_messages";
++        const saved=await Zotero.DB.queryAsync("SELECT id FROM "+chatTable+" WHERE conversation_key = ? AND role = 'assistant' AND text LIKE ? ORDER BY order_at,id",[key,"## "+tab+"-"+turns+" %"]);
++        assert.equal(saved.length,turns, "persisted answers");
++        const ids=saved.filter((_:unknown,i:number)=>i%5===4).map((r:any)=>r.id);
++        await Zotero.DB.queryAsync("UPDATE "+chatTable+" SET answer_highlights_json=? WHERE id IN ("+ids.map(()=>"?").join(",")+")",[JSON.stringify([mark]),...ids]);
++      };
+       const seed = (marker: string) =>
+         Array.from({ length: turns }, (_, index) => [
+           { role: "user" as const, text: `${marker} question ${index}` },
+-          { role: "assistant" as const, text: richAnswer(marker, index) },
++          { role: "assistant" as const, text: richAnswer(marker, index), ...(withMarks && index%5===4?{answerHighlights:[mark]}:{}) },
+         ]).flat();
+ 
+       for (const tab of ["open", "paper"] as const) {
+@@ -100,6 +110,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+         const markerB = `${tab}-${turns} B`;
+         await api.seedStandaloneConversation(seed(markerA));
+         const keyA = mountedKey();
++        await seedMarks(keyA,tab);
+         doc
+           .querySelector<HTMLButtonElement>('[data-sidebar-action="new-chat"]')!
+           .click();
+@@ -109,6 +120,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+         );
+         await api.seedStandaloneConversation(seed(markerB));
+         const keyB = mountedKey();
++        await seedMarks(keyB,tab);
+         const rowFor = (key: number) =>
+           doc.querySelector<HTMLElement>(
+             `.llm-standalone-conv-item[data-conversation-key="${key}"]`,
+@@ -175,7 +187,9 @@ describe("workflow: pop-out window chat switch timing", function () {
+               markers[0].getAttribute("aria-label"),
+               `${marker} question 0`,
+             );
+-            samples.push({
++            const painted = content().querySelectorAll("#llm-chat-box .llm-answer-mark").length;
++            if (withMarks) assert.isAbove(painted,0,"latest marked answer has visible marks");
++            samples.push({ painted,
+               tab,
+               round,
+               messagesBeforeClick,
+@@ -191,6 +205,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+             observer.disconnect();
+           }
+         }
++        const startedAll=now();
+         // Only now request the first turn. The resize workload still has
+         // the entire rich conversation in the DOM.
+         content()
+@@ -198,7 +213,10 @@ describe("workflow: pop-out window chat switch timing", function () {
+             '.llm-turn-navigator-marker[data-turn-index="0"]',
+           )!
+           .click();
++        const fullDrawMs=Math.round(now()-startedAll);
+         assert.equal(messageCount(), turns * 2);
++        const allMarks=content().querySelectorAll("#llm-chat-box .llm-answer-mark").length;
++        assert.equal(allMarks,withMarks ? turns / 5 : 0, "expected exactly one span per marked answer");
+         assert.include(chatText(), `${markerB} answer 0`);
+         const box = content().querySelector<HTMLElement>("#llm-chat-box")!;
+         await waitUntil(() => box.scrollTop <= 16, "the first turn is in view");
+@@ -242,7 +260,7 @@ describe("workflow: pop-out window chat switch timing", function () {
+           }
+           change("");
+         }
+-        results.push({ turns, tab, samples, resizes });
++        results.push({ turns, tab, samples, resizes, fullDrawMs, allMarks });
+       }
+     });
+   }

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./.github/no-claude.svg" alt="NO CLAUDE · Personal stance of this fork’s maintainer · License unchanged" width="328">
+</p>
+
 # LLM-for-Zotero · 社区贡献 / Community fork
 
 **[原项目 / Upstream](https://github.com/yilewang/llm-for-zotero) · [下载官方插件 / Download XPI](https://github.com/yilewang/llm-for-zotero/releases/latest) · [中文手册](https://yilewang.github.io/llm-for-zotero/manual/zh/) · [English manual](https://yilewang.github.io/llm-for-zotero/manual/)**
